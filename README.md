@@ -24,17 +24,20 @@
 
 ## 광고 설정
 
-광고 그룹 ID는 `src/ads/adConfig.ts` 한 곳에서 관리해요. 지금은 테스트 ID로 동작해요.
+광고 그룹 ID는 `src/ads/adConfig.ts` 한 곳에서 관리해요. 콘솔에서 발급받은 라이브 ID를 기본값으로 넣어 두었어요.
 
 ```ts
-TEST_AD_GROUP_IDS = { banner: "ait-ad-test-banner-id", interstitial: "ait-ad-test-interstitial-id" }
+LIVE_AD_GROUP_IDS = {
+  banner: "ait.v2.live.1a5a34eeef144339",
+  interstitial: "ait.v2.live.c06cba8e08e747c1",
+}
 ```
 
-실제 ID로 바꿀 때는 `.env.local`에 아래를 넣거나 `adConfig.ts`의 기본값을 교체한 뒤 다시 빌드하세요.
+다른 ID로 빌드해야 할 때만 `.env.local`에 아래를 넣으세요. 값이 있으면 기본값보다 우선해요.
 
 ```
-VITE_TOSS_BANNER_AD_GROUP_ID=ait.v2.live....
-VITE_TOSS_INTERSTITIAL_AD_GROUP_ID=ait.v2.live....
+VITE_TOSS_BANNER_AD_GROUP_ID=ait.v2.live.1a5a34eeef144339
+VITE_TOSS_INTERSTITIAL_AD_GROUP_ID=ait.v2.live.c06cba8e08e747c1
 ```
 
 - 배너: 탭 바 바로 위 고정 슬롯(102px). 미지원·재고 없음(1003)·제한 지면(1005)·초기화 실패·10초 타임아웃이면 영역을 숨겨 빈 박스가 남지 않아요.

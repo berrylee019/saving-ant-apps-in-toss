@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "../components/Sheet";
-import { isTestAdGroupId, AD_GROUP_IDS } from "../ads/adConfig";
+import { USING_LIVE_AD_GROUP_IDS } from "../ads/adConfig";
 import type { AppState } from "../domain/types";
 import { formatWon } from "../lib/format";
 
@@ -15,7 +15,6 @@ interface SettingsProps {
 
 export function Settings({ state, update, reset, notify, onEditGoal, saveFailed }: SettingsProps) {
   const [resetOpen, setResetOpen] = useState(false);
-  const testAds = isTestAdGroupId(AD_GROUP_IDS.banner) || isTestAdGroupId(AD_GROUP_IDS.interstitial);
 
   return (
     <div className="page">
@@ -117,7 +116,7 @@ export function Settings({ state, update, reset, notify, onEditGoal, saveFailed 
           </div>
           <div className="info-row">
             <span>광고</span>
-            <b>{testAds ? "테스트 광고 ID로 동작 중" : "배너·전면 광고"}</b>
+            <b>{USING_LIVE_AD_GROUP_IDS ? "배너·전면 광고" : "광고 ID 확인 필요"}</b>
           </div>
           <p className="info-note">
             티끌모아는 무료 도구 앱이며, 광고 수익으로 운영돼요. 적은 금액이라도 아낀 지출을 직접 기록해 습관을 만들어 보세요.

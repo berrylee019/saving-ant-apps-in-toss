@@ -6,8 +6,8 @@ import {
   INTERSTITIAL_BADGE,
   INTERSTITIAL_COOLDOWN_MS,
   INTERSTITIAL_NOTICE,
-  TEST_AD_GROUP_IDS,
-  isTestAdGroupId,
+  LIVE_AD_GROUP_IDS,
+  isLiveAdGroupId,
   readAdErrorCode,
 } from "../src/ads/adConfig";
 import { createInterstitialGate, shouldBlockInterstitial } from "../src/ads/interstitialGate";
@@ -15,11 +15,14 @@ import { createInterstitialGate, shouldBlockInterstitial } from "../src/ads/inte
 const MINUTE = 60 * 1000;
 
 describe("광고 그룹 ID", () => {
-  it("지금은 테스트 광고 ID로 동작해요", () => {
-    expect(AD_GROUP_IDS.banner).toBe(TEST_AD_GROUP_IDS.banner);
-    expect(AD_GROUP_IDS.interstitial).toBe(TEST_AD_GROUP_IDS.interstitial);
-    expect(isTestAdGroupId(AD_GROUP_IDS.banner)).toBe(true);
-    expect(isTestAdGroupId("ait.v2.live.abc")).toBe(false);
+  it("콘솔에서 발급받은 라이브 광고 ID로 동작해요", () => {
+    expect(LIVE_AD_GROUP_IDS.banner).toBe("ait.v2.live.1a5a34eeef144339");
+    expect(LIVE_AD_GROUP_IDS.interstitial).toBe("ait.v2.live.c06cba8e08e747c1");
+    expect(AD_GROUP_IDS.banner).toBe(LIVE_AD_GROUP_IDS.banner);
+    expect(AD_GROUP_IDS.interstitial).toBe(LIVE_AD_GROUP_IDS.interstitial);
+    expect(isLiveAdGroupId(AD_GROUP_IDS.banner)).toBe(true);
+    expect(isLiveAdGroupId(AD_GROUP_IDS.interstitial)).toBe(true);
+    expect(isLiveAdGroupId("brand-id-1")).toBe(false);
   });
 
   it("전면 광고 안내 문구와 배지가 준비되어 있어요", () => {

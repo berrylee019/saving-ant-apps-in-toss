@@ -1,15 +1,13 @@
 /**
  * 앱인토스 인앱 광고 설정 (광고 그룹 ID를 관리하는 단일 지점)
  *
- * 지금은 심사·동작 확인용 **테스트 광고 ID**를 쓰고 있어요.
- *   배너   ait-ad-test-banner-id
- *   전면형 ait-ad-test-interstitial-id
+ * 앱인토스 콘솔(광고)에서 발급받은 **라이브 광고 그룹 ID**를 기본값으로 넣어 두었어요.
+ *   배너   ait.v2.live.1a5a34eeef144339
+ *   전면형 ait.v2.live.c06cba8e08e747c1
  *
- * 실제 ID로 바꿀 때는 아래 둘 중 하나만 하면 돼요.
- *   1) `.env.local`에 VITE_TOSS_BANNER_AD_GROUP_ID / VITE_TOSS_INTERSTITIAL_AD_GROUP_ID를 넣고 다시 빌드
- *   2) 아래 TEST_AD_GROUP_IDS의 문자열을 콘솔에서 발급받은 ID로 교체
- *
- * 테스트 ID는 토스 앱 안에서만 광고가 붙고, 배포(심사)용 번들에는 실제 ID를 넣어야 해요.
+ * 다른 ID로 빌드해야 할 때는 `.env.local`에 VITE_TOSS_BANNER_AD_GROUP_ID /
+ * VITE_TOSS_INTERSTITIAL_AD_GROUP_ID를 넣으면 그 값이 기본값보다 우선해요.
+ * 배포(심사)용 번들에는 라이브 ID만 들어가야 해요.
  */
 
 type AdEnv = Record<string, string | undefined>;
@@ -26,23 +24,30 @@ function readValue(value: unknown): string | undefined {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 
-/** 앱인토스가 제공하는 테스트 광고 그룹 ID */
-export const TEST_AD_GROUP_IDS = {
-  banner: "ait-ad-test-banner-id",
-  interstitial: "ait-ad-test-interstitial-id",
+/** 앱인토스 콘솔에서 발급받은 라이브 광고 그룹 ID (기본값) */
+export const LIVE_AD_GROUP_IDS = {
+  banner: "ait.v2.live.1a5a34eeef144339",
+  interstitial: "ait.v2.live.c06cba8e08e747c1",
 } as const;
+
+/** 라이브 광고 그룹 ID 접두사 */
+export const LIVE_AD_GROUP_ID_PREFIX = "ait.v2.live.";
 
 const env = readEnv();
 
 export const AD_GROUP_IDS = {
-  banner: readValue(env.VITE_TOSS_BANNER_AD_GROUP_ID) ?? TEST_AD_GROUP_IDS.banner,
-  interstitial: readValue(env.VITE_TOSS_INTERSTITIAL_AD_GROUP_ID) ?? TEST_AD_GROUP_IDS.interstitial,
+  banner: readValue(env.VITE_TOSS_BANNER_AD_GROUP_ID) ?? LIVE_AD_GROUP_IDS.banner,
+  interstitial: readValue(env.VITE_TOSS_INTERSTITIAL_AD_GROUP_ID) ?? LIVE_AD_GROUP_IDS.interstitial,
 } as const;
 
-/** 지금 테스트 ID로 동작 중인지 (설정 화면 안내 문구에 써요) */
-export function isTestAdGroupId(id: string): boolean {
-  return id === TEST_AD_GROUP_IDS.banner || id === TEST_AD_GROUP_IDS.interstitial;
+/** 콘솔에서 발급한 라이브 광고 그룹 ID 형태인지 (설정 화면 안내 문구에 써요) */
+export function isLiveAdGroupId(id: string): boolean {
+  return id.startsWith(LIVE_AD_GROUP_ID_PREFIX);
 }
+
+/** 배너·전면 광고 모두 라이브 ID로 동작 중인지 */
+export const USING_LIVE_AD_GROUP_IDS =
+  isLiveAdGroupId(AD_GROUP_IDS.banner) && isLiveAdGroupId(AD_GROUP_IDS.interstitial);
 
 /** 전면 광고를 다시 노출하기까지의 최소 간격 — 같은 사람에게 너무 자주 보여 주지 않도록 3분 */
 export const INTERSTITIAL_COOLDOWN_MS = 3 * 60 * 1000;
