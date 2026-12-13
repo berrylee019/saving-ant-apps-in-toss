@@ -147,15 +147,23 @@ p {
   padding: 20px 18px;
 }
 .donut-wrap {
+  /* 도넛 기준 크기는 168px이지만, 화면이 좁으면 도넛이 먼저 줄어들어
+     옆의 '목표 금액 변경' 버튼 자리를 비켜 줘요. (360px 폭에서도 버튼이 한 줄) */
   flex: 0 0 auto;
+  width: 168px;
+  max-width: 52%;
 }
 .donut {
   position: relative;
   display: grid;
   place-items: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
 }
 .donut svg {
   display: block;
+  width: 100%;
+  height: 100%;
 }
 .donut-center {
   position: absolute;
@@ -200,6 +208,10 @@ p {
   font-size: 12px;
   color: var(--text-sub);
   margin-top: 2px;
+  /* 단어 중간에서 끊기지 않게(띄어쓰기에서만 줄바꿈) */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-height: 1.45;
 }
 .goal-message.done {
   color: var(--primary);
@@ -208,6 +220,12 @@ p {
 .goal-info .btn {
   margin-top: 8px;
   align-self: flex-start;
+  /* '목표 금액 변경'은 어떤 폭에서도 한 줄로 보여야 해요 (심사 피드백) */
+  flex-shrink: 0;
+  width: auto;
+  max-width: 100%;
+  white-space: nowrap;
+  word-break: keep-all;
 }
 
 /* ── 버튼 ── */
