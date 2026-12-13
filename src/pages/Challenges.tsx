@@ -100,7 +100,7 @@ export function Challenges({ state, now, update, notify, onComplete }: Challenge
             <span style={{ width: `${progress.percent}%` }} />
           </div>
           <p className="active-meta">
-            성공 {progress.checked}일 / {progress.days}일 · 예상 절약 {formatWon(expectedSavings(active.dailyAmount, active.days))} · 보상{" "}
+            성공 {progress.checked}일 / {progress.days}일 · 예상 절약 {formatWon(expectedSavings(active.dailyAmount, active.days))} · 보상 최대{" "}
             {formatNumber(rewardPoints(active.difficulty, active.days))}P
           </p>
 
@@ -122,6 +122,11 @@ export function Challenges({ state, now, update, notify, onComplete }: Challenge
 
           {progress.canComplete ? (
             <div className="complete-block">
+              <p className="complete-earned">
+                {progress.earnedPoints > 0
+                  ? `성공 ${progress.checked}일 · ${formatNumber(progress.earnedPoints)}P를 받아요`
+                  : "성공한 날이 없어 받을 포인트는 없어요"}
+              </p>
               <p className="ad-notice">[광고 안내] 완료하면 짧은 광고가 표시될 수 있어요.</p>
               <button className="btn btn-primary btn-block btn-with-ad" onClick={onComplete}>
                 완료하고 포인트 받기
@@ -130,9 +135,7 @@ export function Challenges({ state, now, update, notify, onComplete }: Challenge
             </div>
           ) : (
             <p className="active-hint">
-              {progress.remainingChecks > 0
-                ? `모든 날을 성공 체크하면 완료할 수 있어요 (${progress.remainingChecks}일 남음)`
-                : "완료할 수 있어요"}
+              매일 체크하면 마지막 날에 완료할 수 있어요 ({progress.remainingChecks}일 남음)
             </p>
           )}
 
@@ -310,12 +313,12 @@ function StartSheet({ open, template, hasActive, onClose, onStart }: StartSheetP
           <strong>{formatWon(expectedSavings(template.dailyAmount, effectiveDays))}</strong>
         </div>
         <div>
-          <span>보상 개미 포인트</span>
+          <span>보상 개미 포인트 (모두 성공 시)</span>
           <strong>{formatNumber(rewardPoints(template.difficulty, effectiveDays))}P</strong>
         </div>
       </div>
       <p className="sheet-note">
-        시작하면 매일 <b>오늘 성공 체크</b>로 기록해요. 모든 날을 체크하면 완료하고 포인트를 받을 수 있어요.
+        시작하면 매일 <b>오늘 성공 체크</b>로 기록해요. 마지막 날이 지나면 성공한 날만큼 포인트를 받고 챌린지를 마칠 수 있어요.
         포인트는 앱 안 성취 기록이며 현금·쿠폰으로 바꿀 수 없어요.
       </p>
       {hasActive && <p className="sheet-warn">이미 진행 중인 챌린지가 있어요. 하나를 마친 뒤에 시작할 수 있어요.</p>}
@@ -466,7 +469,7 @@ function CustomSheet({ open, hasActive, onClose, onStart }: CustomSheetProps) {
           <strong>{formatWon(expectedSavings(dailyAmount, effectiveDays))}</strong>
         </div>
         <div>
-          <span>보상 개미 포인트</span>
+          <span>보상 개미 포인트 (모두 성공 시)</span>
           <strong>{formatNumber(rewardPoints("easy", effectiveDays))}P</strong>
         </div>
       </div>

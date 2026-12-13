@@ -22,10 +22,16 @@ export function expectedSavings(dailyAmount: number, days: number): number {
   return Math.max(0, Math.round(dailyAmount)) * days;
 }
 
-/** 완료하면 받는 개미 포인트 */
+/** 완료하면 받는 개미 포인트 (기간 전체를 성공했을 때의 최대치) */
 export function rewardPoints(difficulty: Difficulty, days: number): number {
   if (!isValidDays(days)) return 0;
   return POINTS_PER_DAY[difficulty] * days;
+}
+
+/** 지금까지 성공 체크한 날만큼 받을 포인트 */
+export function earnedPoints(challenge: ActiveChallenge): number {
+  const checked = Math.min(challenge.checkedDates.length, challenge.days);
+  return POINTS_PER_DAY[challenge.difficulty] * checked;
 }
 
 export interface ChallengeSpec {
@@ -101,9 +107,11 @@ export interface ChallengeProgress {
   /** 0 ~ 100 */
   percent: number;
   isTodayChecked: boolean;
-  /** 기간이 지났는지 (마지막 날 포함) */
+  /** 기간이 지났는지 (마지막 날 다음 날부터 true) */
   periodEnded: boolean;
-  /** 모든 날을 성공 체크해 완료할 수 있는지 */
+  /** 지금 완료하면 받을 포인트 (성공한 날만큼) */
+  earnedPoints: number;
+  /** 완료할 수 있는지: 기간이 끝났거나 모든 날을 성공 체크했을 때 */
   canComplete: boolean;
   /** 남은 성공 체크 수 */
   remainingChecks: number;
@@ -114,14 +122,17 @@ export function challengeProgress(challenge: ActiveChallenge, now: Date): Challe
   const elapsed = diffDays(challenge.startDate, today) + 1;
   const dayNo = Math.max(1, Math.min(challenge.days, elapsed));
   const checked = Math.min(challenge.checkedDates.length, challenge.days);
+  // 마지막 날까지는 체크할 수 있고, 그 다음 날부터 기간이 끝난 것으로 봐요.
+  const periodEnded = elapsed > challenge.days;
   return {
     dayNo,
     days: challenge.days,
     checked,
     percent: Math.round((checked / challenge.days) * 100),
     isTodayChecked: challenge.checkedDates.includes(today),
-    periodEnded: elapsed >= challenge.days,
-    canComplete: checked >= challenge.days,
+    periodEnded,
+    earnedPoints: earnedPoints(challenge),
+    canComplete: periodEnded || checked >= challenge.days,
     remainingChecks: Math.max(0, challenge.days - checked),
   };
 }
@@ -130,43 +141,46 @@ export function challengeProgress(challenge: ActiveChallenge, now: Date): Challe
 export function canCheckInToday(challenge: ActiveChallenge, now: Date): boolean {
   const progress = challengeProgress(challenge, now);
   if (progress.isTodayChecked) return false;
-  return !progress.canComplete && diffDays(challenge.startDate, dateKey(now)) < challenge.days;
+  return !progress.periodEnded;
 }
-
 export type CompleteResult =
-  | { ok: true; state: AppState; completed: CompletedChallenge; entry: PointEntry }
+  | { ok: true; state: AppState; completed: CompletedChallenge; entry: PointEntry | null }
   | { ok: false; reason: "no-active" | "not-finished" };
 
-/** 챌린지 완료 → 완료 기록과 개미 포인트 적립을 남겨요 */
+/** 챌린지 완료 → 완료 기록을 남기고, 성공한 날만큼 개미 포인트를 적립해요 */
 export function completeChallenge(state: AppState, now: Date): CompleteResult {
   const active = state.activeChallenge;
   if (!active) return { ok: false, reason: "no-active" };
   const progress = challengeProgress(active, now);
   if (!progress.canComplete) return { ok: false, reason: "not-finished" };
 
-  const points = rewardPoints(active.difficulty, active.days);
+  const points = progress.earnedPoints;
   const completed: CompletedChallenge = {
     id: makeId("done"),
     title: active.title,
     emoji: active.emoji,
     days: active.days,
+    checkedDays: progress.checked,
     points,
     expectedSaved: expectedSavings(active.dailyAmount, active.days),
     completedAt: now.getTime(),
   };
-  const entry: PointEntry = {
-    id: makeId("pt"),
-    at: now.getTime(),
-    amount: points,
-    reason: `${active.emoji} ${active.title} ${active.days}일 완료`,
-  };
+  const entry: PointEntry | null =
+    points > 0
+      ? {
+          id: makeId("pt"),
+          at: now.getTime(),
+          amount: points,
+          reason: `${active.emoji} ${active.title} ${active.days}일 완료`,
+        }
+      : null;
   return {
     ok: true,
     state: {
       ...state,
       activeChallenge: null,
       completedChallenges: [completed, ...state.completedChallenges],
-      pointEntries: [entry, ...state.pointEntries],
+      pointEntries: entry ? [entry, ...state.pointEntries] : state.pointEntries,
     },
     completed,
     entry,

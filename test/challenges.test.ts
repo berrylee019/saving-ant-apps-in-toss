@@ -138,10 +138,39 @@ describe("진행률", () => {
 });
 
 describe("챌린지 완료", () => {
-  it("모든 날을 체크하지 않으면 완료할 수 없어요", () => {
+  it("기간 중에 성공 체크가 모자라면 아직 완료할 수 없어요", () => {
     const state = withChecks(started(3), 2);
     const result = completeChallenge(state, new Date(2026, 11, 15, 10, 0));
     expect(result).toEqual({ ok: false, reason: "not-finished" });
+  });
+
+  it("1일 챌린지는 시작한 날 체크하면 바로 완료할 수 있어요", () => {
+    const state = withChecks(started(1), 1);
+    const result = completeChallenge(state, new Date(2026, 11, 13, 20, 0));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.completed.points).toBe(100);
+  });
+
+  it("기간이 지나면 성공한 날만큼만 포인트를 받고 마칠 수 있어요", () => {
+    const state = withChecks(started(3), 2);
+    const result = completeChallenge(state, new Date(2026, 11, 16, 9, 0));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.completed.checkedDays).toBe(2);
+    expect(result.completed.points).toBe(200);
+    expect(result.state.pointEntries).toHaveLength(1);
+    expect(result.state.pointEntries[0].amount).toBe(200);
+  });
+
+  it("한 번도 체크하지 않고 기간이 지나면 포인트 없이 마칠 수 있어요", () => {
+    const state = started(3);
+    const result = completeChallenge(state, new Date(2026, 11, 20, 9, 0));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.completed.points).toBe(0);
+    expect(result.state.pointEntries).toHaveLength(0);
+    expect(result.state.completedChallenges).toHaveLength(1);
   });
 
   it("완료하면 포인트가 적립되고 진행 중 챌린지가 비워져요", () => {

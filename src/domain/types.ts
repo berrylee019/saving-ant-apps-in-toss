@@ -101,6 +101,8 @@ export interface CompletedChallenge {
   title: string;
   emoji: string;
   days: number;
+  /** 성공 체크한 날 수 (예전 저장분에는 없을 수 있어요) */
+  checkedDays?: number;
   /** 완료 시 받은 개미 포인트 */
   points: number;
   /** 완료 시점의 예상 절약액(원) */

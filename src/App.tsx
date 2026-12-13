@@ -101,7 +101,11 @@ export function App() {
       return;
     }
     update(() => result.state);
-    notify(`${result.completed.emoji} ${result.completed.title} 완료! +${formatNumber(result.completed.points)}P`);
+    notify(
+      result.completed.points > 0
+        ? `${result.completed.emoji} ${result.completed.title} 완료! +${formatNumber(result.completed.points)}P`
+        : `${result.completed.emoji} ${result.completed.title} 챌린지를 마쳤어요 (성공 ${result.completed.checkedDays ?? 0}일)`,
+    );
     // 기록·포인트를 먼저 반영하고, 화면이 갱신된 뒤에 광고를 시도해요. (실패해도 앱은 그대로)
     window.setTimeout(() => showInterstitial(), 500);
   }, [state, now, update, notify, showInterstitial]);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Donut } from "../components/Donut";
 import { Sheet } from "../components/Sheet";
-import { canCheckInToday, challengeProgress } from "../domain/challenges";
+import { canCheckInToday, challengeProgress, checkInActive } from "../domain/challenges";
 import { appendRecord, categoryTotals, createRecord, goalProgress, monthlySaved, recordsOfMonth, removeRecord, restoreRecord } from "../domain/savings";
 import { CATEGORIES, categoryById, quickCategories, type AppState, type CategoryId, type SavingRecord } from "../domain/types";
 import { dateKey, koreanDate, monthKeyOf, monthLabel } from "../lib/date";
@@ -145,19 +145,10 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
             ) : canCheckInToday(active, now) ? (
               <button
                 className="btn btn-primary btn-small"
-                onClick={() =>
-                  update((prev) =>
-                    prev.activeChallenge && !prev.activeChallenge.checkedDates.includes(dateKey(now))
-                      ? {
-                          ...prev,
-                          activeChallenge: {
-                            ...prev.activeChallenge,
-                            checkedDates: [...prev.activeChallenge.checkedDates, dateKey(now)].sort(),
-                          },
-                        }
-                      : prev,
-                  )
-                }
+                onClick={() => {
+                  update((prev) => checkInActive(prev, now));
+                  notify(`오늘 성공 체크! ${activeProgress.checked + 1}일째예요`);
+                }}
               >
                 오늘 성공 체크
               </button>
