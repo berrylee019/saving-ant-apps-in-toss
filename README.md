@@ -1,0 +1,69 @@
+# 티끌모아 (saving-ant)
+
+앱인토스 비게임 **생활 > 편의 > 도구** 절약 챌린지 앱이에요. 계좌 연동 없이, 아낀 지출을 직접 기록하고 짧은 챌린지로 습관을 만드는 무료 도구예요.
+
+- `appName`: `saving-ant`
+- 프레임워크: React 19 + TypeScript + Vite 6 + `@apps-in-toss/web-framework ^3.13.0`
+- 인앱결제 없음 · 모든 데이터는 기기 `localStorage`에만 저장
+- 광고: 하단 배너(탭 바 위) + 챌린지 완료 시 전면형(3분 쿨다운, 사전 안내 문구·배지 포함)
+
+## 화면
+
+| 탭 | 내용 |
+| --- | --- |
+| 🏠 홈 | 이번 달 절약 목표 도넛(달성률·남은 금액), 오늘 아낀 지출 1탭 기록(카페·배달·교통·편의점·직접 입력), 카테고리별 절약, 최근 기록 삭제·되돌리기, 진행 중 챌린지 요약 |
+| 🎯 챌린지 | 이번 달 카테고리 요약, 챌린지 목록(쉬움·보통·도전)과 나만의 챌린지, 바텀시트에서 기간(1·3·5·7일·직접 입력 1~30일) 선택, 예상 절약 목표·보상 포인트 안내, 진행률·오늘 성공 체크·완료 |
+| 🎁 리워드 | 누적 개미 포인트, 개미 등급(알개미 → 일개미 → 부지런한 개미 → 저축왕 여왕개미), 달성 배지 10종, 적립 히스토리, 완료한 챌린지 |
+| ⚙️ 설정 | 이번 달 목표 금액, 챌린지 리마인드 토글과 미리보기(앱을 열었을 때만 안내), 기록 초기화(확인 창), 앱 정보·데이터 저장 안내 |
+
+### 실제로 동작하지 않는 요소는 넣지 않았어요
+
+- 샘플/체험 데이터, 계좌 연동(오픈뱅킹) 대기 화면, 알림 신청 폼, 쿠폰·포인트 교환 같은 미지급 리워드가 없어요.
+- 개미 포인트·등급·배지는 앱 안에서만 쓰는 성취 기록이며, 현금·쿠폰으로 바꿀 수 없다고 화면에 적어 두었어요.
+- 리마인드는 휴대폰 푸시가 아니라 **앱을 열었을 때 홈에 뜨는 안내 카드**예요(설정에 명시).
+
+## 광고 설정
+
+광고 그룹 ID는 `src/ads/adConfig.ts` 한 곳에서 관리해요. 지금은 테스트 ID로 동작해요.
+
+```ts
+TEST_AD_GROUP_IDS = { banner: "ait-ad-test-banner-id", interstitial: "ait-ad-test-interstitial-id" }
+```
+
+실제 ID로 바꿀 때는 `.env.local`에 아래를 넣거나 `adConfig.ts`의 기본값을 교체한 뒤 다시 빌드하세요.
+
+```
+VITE_TOSS_BANNER_AD_GROUP_ID=ait.v2.live....
+VITE_TOSS_INTERSTITIAL_AD_GROUP_ID=ait.v2.live....
+```
+
+- 배너: 탭 바 바로 위 고정 슬롯(102px). 미지원·재고 없음(1003)·제한 지면(1005)·초기화 실패·10초 타임아웃이면 영역을 숨겨 빈 박스가 남지 않아요.
+- 전면: `완료하고 포인트 받기` 버튼에서만 시도하며, 버튼 위 문구(`[광고 안내] 완료하면 짧은 광고가 표시될 수 있어요.`)와 버튼 안 배지(`광고 안내`)를 항상 함께 보여 줘요. 3분 쿨다운, `1005`는 세션 동안 재시도 안 함, `1003`은 쿨다운 후 재시도. 광고가 실패해도 포인트 적립은 그대로 진행돼요.
+
+## 명령
+
+```bash
+npm install
+npm run dev        # 브라우저 개발 모드 (앱인토스 SDK 모킹)
+npm test           # vitest (도메인 + 화면 흐름)
+npm run typecheck  # tsc --noEmit
+npm run build      # vite build && ait build → saving-ant.ait
+npm run deploy     # ait deploy (콘솔 배포)
+```
+
+## 구조
+
+```
+src/
+  domain/     types, savings(기록·합계·도넛), challenges(기간·체크·완료), rewards(포인트·등급·배지)
+  state/      localStorage 저장/복원 훅
+  ads/        adConfig, bannerSdk, interstitialGate, useFullScreenAd
+  components/ AdBanner, Donut, Sheet/ConfirmDialog, TabBar, Toast
+  pages/      Home, Challenges, Rewards, Settings
+test/         savings · challenges · rewards · ads · app.ui
+```
+
+## 데이터·개인정보
+
+- 절약 기록·챌린지·포인트는 기기 브라우저 저장소(`saving-ant:state:v2`)에만 저장되고 서버로 보내지 않아요. 앱을 지우면 함께 사라지고, 초기화는 되돌릴 수 없어요.
+- 권한을 요청하지 않아요(`permissions: []`).
