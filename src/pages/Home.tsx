@@ -6,6 +6,16 @@ import { appendRecord, categoryTotals, createRecord, goalProgress, monthlySaved,
 import { CATEGORIES, categoryById, quickCategories, type AppState, type CategoryId, type SavingRecord } from "../domain/types";
 import { dateKey, koreanDate, monthKeyOf, monthLabel } from "../lib/date";
 import { formatNumber, formatWon, parseAmount } from "../lib/format";
+import { trackEvent, triggerReviewOnce } from "../analytics/tossGrowth";
+
+/** 절약 금액 구간 — 지표에는 금액 원본 대신 구간만 남겨요. */
+function amountBucket(amount: number): string {
+  if (amount < 3_000) return "under_3k";
+  if (amount < 10_000) return "3k_10k";
+  if (amount < 30_000) return "10k_30k";
+  if (amount < 100_000) return "30k_100k";
+  return "over_100k";
+}
 
 interface HomeProps {
   state: AppState;
@@ -24,6 +34,15 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
   const recent = useMemo(() => recordsOfMonth(state.records, month).slice(0, 6), [state.records, month]);
   const [manualOpen, setManualOpen] = useState(false);
 
+  /**
+   * 절약 기록이 저장된 뒤: 핵심 지표를 남기고, 세션에 한 번만 리뷰를 청해요.
+   * (금액 원본·메모 내용은 보내지 않고 구간·입력 경로만 남겨요)
+   */
+  const recordSaving = (amount: number, entry: "quick" | "manual") => {
+    trackEvent("saving_recorded", { amount_bucket: amountBucket(amount), entry });
+    void triggerReviewOnce("saving_recorded");
+  };
+
   const quickAdd = (categoryId: CategoryId) => {
     const category = categoryById(categoryId);
     const record = createRecord({ amount: category.quickAmount, categoryId, memo: "" }, now);
@@ -32,6 +51,7 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
     notify(`${category.emoji} ${category.label} 참기 +${formatWon(record.amount)} 기록했어요`, () =>
       update((prev) => removeRecord(prev, record.id)),
     );
+    recordSaving(record.amount, "quick");
   };
 
   const deleteRecord = (record: SavingRecord) => {
@@ -236,6 +256,7 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
           if (!record) return;
           update((prev) => appendRecord(prev, record));
           notify(`+${formatWon(record.amount)} 기록했어요`, () => update((prev) => removeRecord(prev, record.id)));
+          recordSaving(record.amount, "manual");
         }}
       />
     </div>
