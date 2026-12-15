@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ConfirmDialog } from "../components/Sheet";
+import { HomeScreenShareCard } from "../components/HomeScreenShareCard";
 import { USING_LIVE_AD_GROUP_IDS } from "../ads/adConfig";
 import type { AppState } from "../domain/types";
 import { formatWon } from "../lib/format";
@@ -127,6 +128,9 @@ export function Settings({ state, update, reset, notify, onEditGoal, saveFailed 
           </p>
         </div>
       </section>
+
+      {/* 홈 화면 추가·공유 안내: 설정 화면 맨 아래에 두는 카드예요. (자동 팝업 아님) */}
+      <HomeScreenShareCard />
 
       <ConfirmDialog
         open={resetOpen}
