@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Donut } from "../components/Donut";
+import { ReceiptAutofill, type AutofillFill } from "../components/ReceiptAutofill";
 import { Sheet } from "../components/Sheet";
 import { canCheckInToday, challengeProgress, checkInActive } from "../domain/challenges";
 import { appendRecord, categoryTotals, createRecord, goalProgress, monthlySaved, recordsOfMonth, removeRecord, restoreRecord } from "../domain/savings";
@@ -7,6 +8,8 @@ import { CATEGORIES, categoryById, quickCategories, type AppState, type Category
 import { dateKey, koreanDate, monthKeyOf, monthLabel } from "../lib/date";
 import { formatNumber, formatWon, parseAmount } from "../lib/format";
 import { trackEvent, triggerReviewOnce } from "../analytics/tossGrowth";
+import type { ImagePicker } from "../lib/receipt/picker";
+import type { OcrEngine } from "../lib/receipt/ocr";
 
 /** 절약 금액 구간 — 지표에는 금액 원본 대신 구간만 남겨요. */
 function amountBucket(amount: number): string {
@@ -24,9 +27,11 @@ interface HomeProps {
   notify: (message: string, undo?: () => void) => void;
   onEditGoal: () => void;
   onOpenChallenges: () => void;
+  /** 테스트용 주입 (실제 앱에서는 기본 OCR 엔진·기기 사진 선택기를 써요) */
+  entryDeps?: { engine?: OcrEngine; picker?: ImagePicker };
 }
 
-export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges }: HomeProps) {
+export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges, entryDeps }: HomeProps) {
   const month = monthKeyOf(now);
   const saved = monthlySaved(state.records, month);
   const progress = goalProgress(saved, state.monthlyGoal);
@@ -117,6 +122,21 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
           <h2>오늘 아낀 지출</h2>
           <span className="section-hint">한 번 누르면 바로 기록돼요</span>
         </div>
+
+        {/* 영수증 사진만 올리면 금액·카테고리가 채워지는 입구 — 직접 입력 화면 맨 위로 이어져요 */}
+        <button className="receipt-entry" onClick={() => setManualOpen(true)}>
+          <span className="receipt-entry-icon" aria-hidden="true">
+            📷
+          </span>
+          <span className="receipt-entry-text">
+            <b>영수증 사진으로 자동 채우기</b>
+            <em>사진을 올리면 아낀 금액·카테고리를 채워 드려요</em>
+          </span>
+          <span className="receipt-entry-arrow" aria-hidden="true">
+            →
+          </span>
+        </button>
+
         <div className="quick-grid">
           {quickCategories().map((category) => (
             <button
@@ -137,7 +157,7 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
               ✏️
             </span>
             <span className="quick-label">직접 입력</span>
-            <span className="quick-amount">금액·메모</span>
+            <span className="quick-amount">사진·금액·메모</span>
           </button>
         </div>
       </section>
@@ -250,13 +270,15 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
       <ManualSheet
         open={manualOpen}
         onClose={() => setManualOpen(false)}
-        onSave={(categoryId, amount, memo) => {
+        deps={entryDeps}
+        onSave={(categoryId, amount, memo, autofilled) => {
           const record = createRecord({ amount, categoryId, memo }, now);
           setManualOpen(false);
           if (!record) return;
           update((prev) => appendRecord(prev, record));
           notify(`+${formatWon(record.amount)} 기록했어요`, () => update((prev) => removeRecord(prev, record.id)));
           recordSaving(record.amount, "manual");
+          if (autofilled) trackEvent("saving_recorded_with_autofill", { amount_bucket: amountBucket(record.amount) });
         }}
       />
     </div>
@@ -266,13 +288,17 @@ export function Home({ state, now, update, notify, onEditGoal, onOpenChallenges 
 interface ManualSheetProps {
   open: boolean;
   onClose: () => void;
-  onSave: (categoryId: CategoryId, amount: number, memo: string) => void;
+  onSave: (categoryId: CategoryId, amount: number, memo: string, autofilled: boolean) => void;
+  deps?: { engine?: OcrEngine; picker?: ImagePicker };
 }
 
-function ManualSheet({ open, onClose, onSave }: ManualSheetProps) {
+/** 직접 입력 화면 — 맨 위에서 영수증·결제 문자로 자동 채우고, 사용자는 확인·수정만 해요 */
+export function ManualSheet({ open, onClose, onSave, deps }: ManualSheetProps) {
   const [categoryId, setCategoryId] = useState<CategoryId>("etc");
   const [amountText, setAmountText] = useState("");
   const [memo, setMemo] = useState("");
+  const [fillNote, setFillNote] = useState<string | null>(null);
+  const [autofilled, setAutofilled] = useState(false);
   const amount = parseAmount(amountText);
 
   useEffect(() => {
@@ -280,25 +306,38 @@ function ManualSheet({ open, onClose, onSave }: ManualSheetProps) {
       setCategoryId("etc");
       setAmountText("");
       setMemo("");
+      setFillNote(null);
+      setAutofilled(false);
     }
   }, [open]);
+
+  const handleFill = (fill: AutofillFill) => {
+    if (fill.values.categoryId) setCategoryId(fill.values.categoryId);
+    if (fill.values.amount && fill.values.amount > 0) setAmountText(formatNumber(fill.values.amount));
+    if (fill.values.memo) setMemo(fill.values.memo.slice(0, 40));
+    const where = fill.source === "photo" ? "영수증 사진" : fill.source === "text" ? "결제 글자" : "자주 쓰는 항목";
+    setFillNote(`${where}에서 채웠어요 — 다르면 고쳐 주세요`);
+    setAutofilled(true);
+  };
 
   return (
     <Sheet
       open={open}
       title="직접 입력"
-      description="아낀 금액과 메모를 남겨 주세요."
+      description="영수증 사진이나 결제 문자로 채우고, 확인만 해 주세요."
       onClose={onClose}
       footer={
         <button
           className="btn btn-primary btn-block"
           disabled={amount <= 0}
-          onClick={() => onSave(categoryId, amount, memo)}
+          onClick={() => onSave(categoryId, amount, memo, autofilled)}
         >
           {amount > 0 ? `${formatWon(amount)} 기록하기` : "금액을 입력해 주세요"}
         </button>
       }
     >
+      <ReceiptAutofill onFill={handleFill} engine={deps?.engine} picker={deps?.picker} />
+
       <div className="field-group">
         <span className="field-label">카테고리</span>
         <div className="chip-row">
@@ -340,6 +379,8 @@ function ManualSheet({ open, onClose, onSave }: ManualSheetProps) {
           onChange={(e) => setMemo(e.target.value)}
         />
       </label>
+
+      {fillNote && <p className="fill-note">{fillNote}</p>}
     </Sheet>
   );
 }

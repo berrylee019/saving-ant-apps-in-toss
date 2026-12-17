@@ -1253,3 +1253,199 @@ p {
     transition: none !important;
   }
 }
+
+/* ── 영수증 자동 채움 ── */
+.receipt-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #e8f2fe 0%, #ffffff 70%);
+  border: 1px solid #d6e6fb;
+  box-shadow: var(--shadow);
+  text-align: left;
+  transition: transform 120ms ease;
+}
+.receipt-entry:active {
+  transform: scale(0.98);
+}
+.receipt-entry-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 19px;
+  flex: 0 0 auto;
+}
+.receipt-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.receipt-entry-text b {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+}
+.receipt-entry-text em {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-sub);
+  line-height: 1.4;
+}
+.receipt-entry-arrow {
+  margin-left: auto;
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.autofill {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px dashed #c9defa;
+  background: #f5f9ff;
+}
+.autofill-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.autofill-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.autofill-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-sub);
+}
+.autofill-desc b {
+  color: var(--text);
+}
+.autofill-actions {
+  display: flex;
+  gap: 8px;
+}
+.autofill-actions .btn {
+  flex: 1 1 0;
+}
+.autofill-preview {
+  width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+}
+.autofill-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.autofill-progress p {
+  font-size: 12px;
+  color: var(--primary);
+  font-weight: 700;
+}
+.autofill-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #dfeafa;
+  overflow: hidden;
+}
+.autofill-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 200ms ease;
+}
+.autofill-status {
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+.autofill-status.success {
+  color: #0b8a5b;
+}
+.autofill-status.warn {
+  color: #b26a00;
+}
+.autofill-status.error {
+  color: var(--danger);
+}
+.autofill-paste {
+  border-top: 1px solid #e2edfb;
+  padding-top: 8px;
+}
+.autofill-paste summary {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-sub);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.autofill-paste[open] summary {
+  margin-bottom: 8px;
+}
+.autofill-textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  background: #ffffff;
+  resize: vertical;
+  margin-bottom: 8px;
+}
+.autofill-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.autofill-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.autofill-presets .chip-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.autofill-presets .chip {
+  background: #ffffff;
+  font-size: 12px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.autofill-privacy {
+  font-size: 11px;
+  color: var(--text-weak);
+}
+.fill-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b8a5b;
+  background: #e9f8f1;
+  border-radius: 10px;
+  padding: 8px 12px;
+}

@@ -23,7 +23,11 @@ export default defineConfig({
     transparentBackground: false,
     theme: "light",
   },
-  permissions: [],
+  // 영수증 사진으로 자동 채우기를 할 때만 카메라·앨범을 써요. (권한은 그때 한 번 묻습니다)
+  permissions: [
+    { name: "camera", access: "access" },
+    { name: "photos", access: "read" },
+  ],
   brand: {
     primaryColor: "#3182F6",
   },
